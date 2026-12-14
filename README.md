@@ -41,6 +41,12 @@ En esta etapa (PR4) el servicio implementa:
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_CHAT_ID`
 - `TELEGRAM_TIMEOUT_MS` (default `5000`)
+- `RESERVATION_REFRESH_TOPIC`: Pub/Sub topic for `reservation.refresh.requested` (prod: `topic-inventory-reservation-refresh`; short name or `projects/<p>/topics/<t>`). Empty: publisher disabled.
+- `RESERVATION_REFRESH_PUBLISH_TIMEOUT_MS` (default `3000`)
+
+### Reservation refresh
+
+After the order items are persisted (before the event log is completed) the service publishes `{specVersion:"1",type:"reservation.refresh.requested",channel:"falabella",orderId,source:"dys-sub-fsc-orders",eventId:"dys-sub-fsc-orders:<messageId>:<orderId>",occurredAt}` with attributes `type`, `channel`, `specVersion` (same contract as the Mercado Libre producers). The ERP BFF re-reads the order and refreshes Core reservations. Publishing is best effort: a failure is logged as `reservation_refresh_publish_failed` and never changes the ACK (the BFF 15-minute reservation scan covers it; failing would resend Telegram alerts). Duplicates do not publish. Uses the REST API with the Cloud Run metadata token; the runtime service account needs `roles/pubsub.publisher` on the topic.
 
 ## Ejecutar local
 ```bash
