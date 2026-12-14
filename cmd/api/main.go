@@ -9,6 +9,7 @@ import (
 	"github.com/d-yanez/dys-sub-fsc-orders/internal/application/usecases"
 	"github.com/d-yanez/dys-sub-fsc-orders/internal/infrastructure/fsc"
 	mongoadapter "github.com/d-yanez/dys-sub-fsc-orders/internal/infrastructure/mongo"
+	"github.com/d-yanez/dys-sub-fsc-orders/internal/infrastructure/reservationrefresh"
 	telegramadapter "github.com/d-yanez/dys-sub-fsc-orders/internal/infrastructure/telegram"
 	httpint "github.com/d-yanez/dys-sub-fsc-orders/internal/interfaces/http"
 	"github.com/d-yanez/dys-sub-fsc-orders/internal/interfaces/http/handlers"
@@ -51,6 +52,12 @@ func main() {
 		telegramClient,
 		cfg.StockViewBaseURL,
 	)
+	if refreshPublisher := reservationrefresh.New(cfg.ServiceName, cfg.ReservationRefreshTopic, time.Duration(cfg.ReservationRefreshTimeoutMS)*time.Millisecond); refreshPublisher != nil {
+		processEventUseCase.WithReservationRefreshPublisher(refreshPublisher)
+		appLogger.Info("reservation_refresh_publisher_enabled", "topic", cfg.ReservationRefreshTopic)
+	} else {
+		appLogger.Info("reservation_refresh_publisher_disabled", "reason", "RESERVATION_REFRESH_TOPIC empty")
+	}
 	pubSubHandler := handlers.NewPubSubPushHandler(appLogger, processEventUseCase)
 
 	router := httpint.NewRouter(cfg, appLogger, pubSubHandler)

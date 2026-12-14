@@ -31,6 +31,7 @@ type ProcessOnOrderCreatedUseCase struct {
 	eventLogRepo  ports.EventLogRepository
 	telegram      ports.TelegramNotifier
 	stockViewBase string
+	refresh       ports.ReservationRefreshPublisher
 }
 
 type ProcessResult struct {
@@ -80,6 +81,13 @@ func NewProcessOnOrderCreatedUseCase(
 		telegram:      telegram,
 		stockViewBase: stockViewBase,
 	}
+}
+
+// WithReservationRefreshPublisher enables reservation.refresh.requested after the
+// order items are persisted. Nil keeps the publisher disabled.
+func (u *ProcessOnOrderCreatedUseCase) WithReservationRefreshPublisher(p ports.ReservationRefreshPublisher) *ProcessOnOrderCreatedUseCase {
+	u.refresh = p
+	return u
 }
 
 func (u *ProcessOnOrderCreatedUseCase) Evaluate(event dto.FalabellaEvent) ProcessDecision {
@@ -305,6 +313,8 @@ func (u *ProcessOnOrderCreatedUseCase) Process(ctx context.Context, event dto.Fa
 		return u.fail(ctx, baseResult, "PERSIST_ORDER_ITEMS", err)
 	}
 
+	u.publishReservationRefresh(ctx, decision.OrderID, messageID)
+
 	status := enums.ResultSuccess
 	if partialWarning != "" {
 		status = enums.ResultPartialSuccess
@@ -331,6 +341,24 @@ func (u *ProcessOnOrderCreatedUseCase) Process(ctx context.Context, event dto.Fa
 	}
 	u.notifyFinalNonBlocking(ctx, result, "")
 	return result, nil
+}
+
+// publishReservationRefresh is best effort: the BFF 15-minute reservation scan
+// covers lost messages, and failing the event would re-send Telegram alerts.
+func (u *ProcessOnOrderCreatedUseCase) publishReservationRefresh(ctx context.Context, orderID, messageID string) {
+	if u.refresh == nil {
+		return
+	}
+	err := u.refresh.PublishReservationRefresh(ctx, ports.ReservationRefreshRequest{
+		OrderID:         orderID,
+		UpstreamEventID: messageID,
+		OccurredAt:      time.Now().UTC(),
+	})
+	if err != nil {
+		u.log.Warn("reservation_refresh_publish_failed", "orderId", orderID, "messageId", messageID, "error", err.Error())
+		return
+	}
+	u.log.Info("reservation_refresh_published", "orderId", orderID, "messageId", messageID)
 }
 
 func (u *ProcessOnOrderCreatedUseCase) fail(ctx context.Context, base ProcessResult, phase string, err error) (ProcessResult, error) {
