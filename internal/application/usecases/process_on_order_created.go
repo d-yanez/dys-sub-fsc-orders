@@ -32,6 +32,9 @@ type ProcessOnOrderCreatedUseCase struct {
 	telegram      ports.TelegramNotifier
 	stockViewBase string
 	refresh       ports.ReservationRefreshPublisher
+
+	promiseAlertFrom     string
+	promiseAlertLocation *time.Location
 }
 
 type ProcessResult struct {
@@ -241,6 +244,8 @@ func (u *ProcessOnOrderCreatedUseCase) Process(ctx context.Context, event dto.Fa
 		baseResult.OrderNumber = order.OrderNumber
 		return u.fail(ctx, baseResult, "PERSIST_ORDER", err)
 	}
+
+	u.notifyPromiseAlert(ctx, order)
 
 	partialWarning := ""
 	orderItems := make([]entities.OrderItem, 0, len(itemsResp))

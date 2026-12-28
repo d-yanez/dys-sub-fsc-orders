@@ -41,6 +41,7 @@ En esta etapa (PR4) el servicio implementa:
 - `TELEGRAM_BOT_TOKEN`
 - `TELEGRAM_CHAT_ID`
 - `TELEGRAM_TIMEOUT_MS` (default `5000`)
+- `PROMISE_ALERT_FROM_DATE` (`YYYY-MM-DD`, día de `America/Santiago`; vacío: desactivado): además del aviso normal, envía una alerta por Telegram cuando entra una orden no cancelada con promesa de despacho en ese día o después. Requiere `SWITCH_FSC_ORDER_TELEGRAM=true`. Una fecha inválida se registra como `promise_alert_disabled` y no detiene el servicio. Si Telegram falla dos veces, se registra `promise_alert_failed` y la orden se procesa igual.
 - `RESERVATION_REFRESH_TOPIC`: Pub/Sub topic for `reservation.refresh.requested` (prod: `topic-inventory-reservation-refresh`; short name or `projects/<p>/topics/<t>`). Empty: publisher disabled.
 - `RESERVATION_REFRESH_PUBLISH_TIMEOUT_MS` (default `3000`)
 
