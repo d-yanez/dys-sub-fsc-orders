@@ -33,6 +33,7 @@ type Config struct {
 	TelegramBotToken            string
 	TelegramChatID              string
 	TelegramTimeoutMS           int
+	PromiseAlertFromDate        string
 	ReservationRefreshTopic     string
 	ReservationRefreshTimeoutMS int
 }
@@ -59,6 +60,7 @@ func Load() Config {
 		TelegramBotToken:            strings.TrimSpace(os.Getenv("TELEGRAM_BOT_TOKEN")),
 		TelegramChatID:              strings.TrimSpace(os.Getenv("TELEGRAM_CHAT_ID")),
 		TelegramTimeoutMS:           getIntOrDefault("TELEGRAM_TIMEOUT_MS", 5000),
+		PromiseAlertFromDate:        strings.TrimSpace(os.Getenv("PROMISE_ALERT_FROM_DATE")),
 		ReservationRefreshTopic:     strings.TrimSpace(os.Getenv("RESERVATION_REFRESH_TOPIC")),
 		ReservationRefreshTimeoutMS: getIntOrDefault("RESERVATION_REFRESH_PUBLISH_TIMEOUT_MS", 3000),
 	}

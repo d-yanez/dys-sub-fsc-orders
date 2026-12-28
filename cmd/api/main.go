@@ -58,6 +58,11 @@ func main() {
 	} else {
 		appLogger.Info("reservation_refresh_publisher_disabled", "reason", "RESERVATION_REFRESH_TOPIC empty")
 	}
+	if err := processEventUseCase.WithPromiseAlertFrom(cfg.PromiseAlertFromDate); err != nil {
+		appLogger.Error("promise_alert_disabled", "error", err.Error())
+	} else {
+		appLogger.Info("promise_alert_configured", "enabled", cfg.PromiseAlertFromDate != "", "fromDate", cfg.PromiseAlertFromDate)
+	}
 	pubSubHandler := handlers.NewPubSubPushHandler(appLogger, processEventUseCase)
 
 	router := httpint.NewRouter(cfg, appLogger, pubSubHandler)
